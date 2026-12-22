@@ -89,7 +89,6 @@
   body {
     font-family: var(--font-sans);
     line-height: 1.6;
-    text-rendering: optimizeLegibility;
   }
 
   /* Ubuntu Light for headlines, per the guidelines */

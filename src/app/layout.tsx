@@ -4,10 +4,12 @@ import { site } from "@/lib/site";
 import "./globals.css";
 
 // Ubuntu, the brand's supporting typeface: Light headlines, Medium subheads, Regular text.
+// Only the three weights the guidelines use: each extra weight is another font file on first load.
 const ubuntu = Ubuntu({
   variable: "--font-ubuntu",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
+  // latin-ext carries the ₹ sign: without it the browser finds that file late, once prices render.
+  subsets: ["latin", "latin-ext"],
+  weight: ["300", "400", "500"],
   display: "swap",
 });
 

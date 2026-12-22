@@ -4,21 +4,36 @@ import { ProductVisual } from "@/components/product/product-visual";
 import { Price } from "@/components/product/price";
 import { startingVariant, type CatalogProduct } from "@/lib/catalog";
 
-export function ProductCard({ product, priority }: { product: CatalogProduct; priority?: boolean }) {
+export function ProductCard({
+  product,
+  priority,
+  showCategory,
+}: {
+  product: CatalogProduct;
+  priority?: boolean;
+  /** Label the photo with the product's category (used on the all-products grid). */
+  showCategory?: boolean;
+}) {
   const from = startingVariant(product);
   const multiple = product.variants.length > 1;
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white transition-[box-shadow,border-color] duration-300 hover:border-line-strong hover:shadow-[0_18px_40px_-18px_rgba(21,58,73,0.25)]">
-      <div className="overflow-hidden">
+      <div className="relative overflow-hidden">
         <ProductVisual
           uid={`card-${product.slug}`}
           name={product.name}
           images={product.images}
           sizeLabel={from.label}
+          toneKey={product.category}
           priority={priority}
           sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
           className="transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
         />
+        {showCategory && (
+          <span className="absolute top-4 left-4 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-ink shadow-sm">
+            {product.category}
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-6">
         <p className="eyebrow">{product.brand.name}</p>

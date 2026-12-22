@@ -93,6 +93,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             name={product.name}
             images={product.images}
             sizeLabel={from.label}
+            toneKey={product.category}
             priority
             className="rounded-[2rem]"
           />

@@ -19,6 +19,7 @@ type Props = {
   /** Shrink to fit narrow containers (never below the brand minimum width). */
   fluid?: boolean;
   variant?: "color" | "white";
+  /** Above the fold (e.g. the header): load immediately at high priority. */
   priority?: boolean;
   className?: string;
 };
@@ -31,7 +32,8 @@ export function HerbpearlsLogo({ width = HP.min, variant = "color", priority, fl
       alt="Herbpearls Remedies"
       width={w}
       height={Math.round((w * HP.h) / HP.w)}
-      priority={priority}
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       sizes={fluid ? `(max-width: ${w + 80}px) 90vw, ${w}px` : `${w}px`}
       className={cn("h-auto max-w-none select-none", className)}
       style={fluid ? { width: "100%", maxWidth: w, minWidth: HP.min } : { width: w }}
@@ -48,7 +50,8 @@ export function DardKashLogo({ width = DK.min, variant = "color", priority, flui
       alt="Dard Kash"
       width={w}
       height={Math.round((w * DK.h) / DK.w)}
-      priority={priority}
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       sizes={fluid ? `(max-width: ${w + 80}px) 90vw, ${w}px` : `${w}px`}
       className={cn("h-auto max-w-none select-none", className)}
       style={fluid ? { width: "100%", maxWidth: w, minWidth: DK.min } : { width: w }}

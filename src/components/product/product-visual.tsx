@@ -11,6 +11,7 @@ export function ProductVisual({
   name,
   images,
   sizeLabel,
+  toneKey,
   uid,
   priority,
   sizes = "(min-width: 1024px) 40vw, 90vw",
@@ -19,6 +20,8 @@ export function ProductVisual({
   name: string;
   images: string[];
   sizeLabel?: string;
+  /** Picks the placeholder bottle colour; pass the product category. Defaults to the name. */
+  toneKey?: string;
   /** unique per rendered instance, for SVG gradient ids */
   uid: string;
   priority?: boolean;
@@ -28,18 +31,51 @@ export function ProductVisual({
   if (images[0]) {
     return (
       <div className={cn("relative aspect-square overflow-hidden bg-brand-mist", className)}>
-        <Image src={images[0]} alt={name} fill sizes={sizes} priority={priority} className="object-contain" />
+        <Image
+          src={images[0]}
+          alt={name}
+          fill
+          sizes={sizes}
+          loading={priority ? "eager" : undefined}
+          fetchPriority={priority ? "high" : undefined}
+          className="object-contain"
+        />
       </div>
     );
   }
   return (
     <div className={cn("relative aspect-square overflow-hidden bg-brand-mist", className)}>
-      <BottleIllustration uid={uid} sizeLabel={sizeLabel} title={`${name} illustration`} />
+      <BottleIllustration uid={uid} sizeLabel={sizeLabel} title={`${name} illustration`} tone={toneFor(toneKey ?? name)} />
     </div>
   );
 }
 
-function BottleIllustration({ uid, sizeLabel, title }: { uid: string; sizeLabel?: string; title: string }) {
+/** Glass and oil colours for the illustrated bottle, so a row of placeholder products doesn't look identical. */
+const TONES = [
+  { glass: ["#7a3b10", "#b8651f", "#c97a2c", "#6b320c"], oil: ["#f5b54a", "#d9862d"] }, // amber
+  { glass: ["#2f4a1c", "#5b7f32", "#6e9440", "#26401a"], oil: ["#b9d36a", "#7fa23c"] }, // herbal green
+  { glass: ["#7a5a12", "#c39a2a", "#d6b04a", "#6b4c0c"], oil: ["#f7d77a", "#d8aa3a"] }, // gold
+  { glass: ["#6a1f14", "#a83a24", "#bf5233", "#5a1a10"], oil: ["#f39a6e", "#c8572f"] }, // saffron red
+] as const;
+type Tone = (typeof TONES)[number];
+
+/** Products in one category share a bottle colour; unknown categories get a stable colour from their name. */
+const CATEGORY_TONES: Record<string, Tone> = {
+  "pain relief oils": TONES[0], // amber, like the real Dard Kash bottle
+  "hair care": TONES[1],
+  "massage oils": TONES[2],
+  "skin care": TONES[3],
+};
+
+function toneFor(key: string): Tone {
+  const known = CATEGORY_TONES[key.toLowerCase()];
+  if (known) return known;
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TONES[h % TONES.length];
+}
+
+function BottleIllustration({ uid, sizeLabel, title, tone }: { uid: string; sizeLabel?: string; title: string; tone: Tone }) {
   const id = (s: string) => `${uid}-${s}`;
   return (
     <svg viewBox="0 0 400 400" role="img" aria-label={title} className="absolute inset-0 size-full">
@@ -53,14 +89,14 @@ function BottleIllustration({ uid, sizeLabel, title }: { uid: string; sizeLabel?
           <stop offset="1" stopColor="#f5981d" />
         </linearGradient>
         <linearGradient id={id("glass")} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#7a3b10" />
-          <stop offset="0.35" stopColor="#b8651f" />
-          <stop offset="0.6" stopColor="#c97a2c" />
-          <stop offset="1" stopColor="#6b320c" />
+          <stop offset="0" stopColor={tone.glass[0]} />
+          <stop offset="0.35" stopColor={tone.glass[1]} />
+          <stop offset="0.6" stopColor={tone.glass[2]} />
+          <stop offset="1" stopColor={tone.glass[3]} />
         </linearGradient>
         <linearGradient id={id("oil")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f5b54a" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#d9862d" stopOpacity="0.2" />
+          <stop offset="0" stopColor={tone.oil[0]} stopOpacity="0.55" />
+          <stop offset="1" stopColor={tone.oil[1]} stopOpacity="0.2" />
         </linearGradient>
         <linearGradient id={id("shine")} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#fff" stopOpacity="0" />

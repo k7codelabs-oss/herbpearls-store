@@ -103,12 +103,27 @@ export default async function HomePage() {
 
           {hero && (
             <div className="relative mx-auto w-full max-w-lg">
-              <div aria-hidden className="absolute -inset-6 rounded-full bg-gradient-to-br from-brand-wash via-white to-accent-soft opacity-80 blur-2xl" />
+              {/* Soft glow. Radial gradients instead of a CSS blur filter: same look, but no per-frame blur cost on phones. */}
+              <div
+                aria-hidden
+                className="absolute -inset-12 opacity-80"
+                style={{
+                  background:
+                    "radial-gradient(closest-side at 30% 30%, var(--color-brand-wash), transparent), radial-gradient(closest-side at 72% 75%, var(--color-accent-soft), transparent)",
+                }}
+              />
               <Link
                 href={`/products/${hero.slug}`}
                 className="relative block overflow-hidden rounded-[2rem] border border-line bg-white shadow-[0_30px_60px_-30px_rgba(21,58,73,0.35)] transition-transform duration-500 hover:-translate-y-1"
               >
-                <ProductVisual uid="hero" name={hero.name} images={hero.images} sizeLabel={startingVariant(hero).label} priority />
+                <ProductVisual
+                  uid="hero"
+                  name={hero.name}
+                  images={hero.images}
+                  sizeLabel={startingVariant(hero).label}
+                  toneKey={hero.category}
+                  priority
+                />
                 <div className="flex items-center justify-between gap-4 border-t border-line px-6 py-4">
                   <div>
                     <p className="font-medium">{hero.name}</p>
