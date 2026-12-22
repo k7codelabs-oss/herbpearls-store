@@ -1,0 +1,161 @@
+// Herbpearls Remedies store schema.
+// Local development uses SQLite. To move to Postgres, change `provider`
+// below, swap the driver adapter in src/lib/db.ts, and run `prisma migrate dev`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // created, waiting for online payment
+  CONFIRMED // paid online, or COD order placed
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  RAZORPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+/// A brand in the house: Herbpearls Remedies (parent) and product brands such as Dard Kash.
+model Brand {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  tagline     String?
+  description String?
+  /// Path under /public to the full-colour logo
+  logo        String?
+  /// Minimum on-screen logo width from the brand guidelines, in px
+  logoMinWidth Int      @default(180)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  name             String
+  tagline          String?
+  shortDescription String?
+  description      String?
+  /// JSON string array, e.g. ["Warming massage", "Non-sticky"]
+  highlights       String           @default("[]")
+  /// JSON string array of ingredient names (optionally "Name: detail")
+  ingredients      String           @default("[]")
+  howToUse         String?
+  cautions         String?
+  category         String           @default("Oils")
+  /// JSON string array of image paths under /public. Empty = illustrated placeholder.
+  images           String           @default("[]")
+  isFeatured       Boolean          @default(false)
+  isActive         Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  brandId          String
+  brand            Brand            @relation(fields: [brandId], references: [id])
+  variants         ProductVariant[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+/// A purchasable size/pack. Money is stored in paise (1 INR = 100 paise).
+model ProductVariant {
+  id         String      @id @default(cuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label      String // e.g. "100 ml"
+  sku        String      @unique
+  price      Int // selling price, paise
+  mrp        Int // maximum retail price, paise
+  stock      Int         @default(0)
+  isActive   Boolean     @default(true)
+  sortOrder  Int         @default(0)
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Order {
+  id                String        @id @default(cuid())
+  orderNumber       String        @unique
+  status            OrderStatus   @default(PENDING_PAYMENT)
+  paymentMethod     PaymentMethod
+  paymentStatus     PaymentStatus @default(PENDING)
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?
+  /// Stock is decremented once, when the order is confirmed.
+  stockCommitted    Boolean       @default(false)
+
+  customerName  String
+  email         String
+  phone         String
+  addressLine1  String
+  addressLine2  String?
+  city          String
+  state         String
+  pincode       String
+  notes         String?
+
+  subtotal    Int // paise
+  shippingFee Int // paise
+  total       Int // paise
+
+  items     OrderItem[]
+  events    OrderEvent[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([phone])
+  @@index([status])
+}
+
+/// A snapshot of what was bought, so later catalogue edits never change past orders.
+model OrderItem {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId    String?
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName  String
+  variantLabel String
+  sku          String
+  unitPrice    Int // paise
+  quantity     Int
+  lineTotal    Int // paise
+}
+
+/// Status history shown to the customer on the tracking page and to staff in admin.
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
